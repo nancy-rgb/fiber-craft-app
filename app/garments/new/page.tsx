@@ -258,6 +258,15 @@ export default function NewGarmentPage() {
           craftType={craftType}
           baseGauge={gauge}
           baseStartingStitches={plan?.panelStitches ?? null}
+          calculateStartingStitches={(nextGauge) => {
+            try {
+              return inputs
+                ? calculateGarmentPlan(inputs, nextGauge).panelStitches
+                : null;
+            } catch {
+              return null;
+            }
+          }}
           displayUnitInches={unitInches(unit)}
           initialToolInfo={toolInfo}
           onApply={applyToolConversion}

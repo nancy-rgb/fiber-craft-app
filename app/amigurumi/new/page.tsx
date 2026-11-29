@@ -746,6 +746,15 @@ export default function NewAmigurumiPage() {
           craftType="crochet"
           baseGauge={gauge}
           baseStartingStitches={firstPieceMaxStitches}
+          calculateStartingStitches={(nextGauge) => {
+            try {
+              return shapes.length > 0
+                ? maxStitchesForDiameter(shapes[0].maxDiameterInches, nextGauge)
+                : null;
+            } catch {
+              return null;
+            }
+          }}
           startingStitchesLabel="First piece max stitches"
           displayUnitInches={unitInches(unit)}
           initialToolInfo={toolInfo}

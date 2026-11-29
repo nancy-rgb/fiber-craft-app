@@ -20,6 +20,7 @@ import { calculateGarmentPlan } from "@/lib/math/garmentMath";
 import {
   estimateOriginalGauge,
   recalculatePatternForTool,
+  recalculatePatternWithGauge,
 } from "@/lib/math/toolConversionMath";
 import { activePieceIndex, garmentSection } from "@/lib/projectProgress";
 import { useProjectStore } from "@/lib/store/useProjectStore";
@@ -237,13 +238,13 @@ export function ProjectWorkingView() {
     (project.category === "hat" && project.hatData !== null) ||
     (project.category === "sock" && project.sockData !== null) ||
     (project.category === "amigurumi" && project.amigurumiShapes.length > 0);
-  const projectReferenceGauge = project.toolInfo
+  const projectReferenceGauge = project.toolInfo?.baseGauge ?? (project.toolInfo
     ? estimateOriginalGauge(
         project.gauge,
         project.toolInfo.patternToolMm,
         project.toolInfo.actualToolMm,
       )
-    : project.gauge;
+    : project.gauge);
 
   const applyToolConversion = ({
     gauge,
@@ -261,6 +262,7 @@ export function ProjectWorkingView() {
         toolInfo.patternToolMm,
         toolInfo.actualToolMm,
       ),
+      currentStepIndex: 0,
     });
     buzz(30);
   };
@@ -359,6 +361,16 @@ export function ProjectWorkingView() {
               baseStartingStitches={
                 project.instructions[0]?.stitchCount ?? null
               }
+              calculateStartingStitches={(nextGauge) => {
+                try {
+                  return (
+                    recalculatePatternWithGauge(project, nextGauge)[0]
+                      ?.stitchCount ?? null
+                  );
+                } catch {
+                  return null;
+                }
+              }}
               initialToolInfo={project.toolInfo}
               applyLabel="Recalculate project"
               onApply={applyToolConversion}

@@ -129,16 +129,10 @@ function calculateAmigurumiProject(
     .map((step, index) => ({ ...step, stepNumber: index + 1 }));
 }
 
-export function recalculatePatternForTool(
+export function recalculatePatternWithGauge(
   project: Project,
-  patternToolMm: number,
-  actualToolMm: number,
+  gauge: Gauge,
 ): CalculatedInstruction[] {
-  const gauge = estimateAdjustedGauge(
-    project.gauge,
-    patternToolMm,
-    actualToolMm,
-  );
   switch (project.category) {
     case "garment":
       if (!project.garmentData) throw new Error("Garment inputs are missing.");
@@ -160,3 +154,15 @@ export function recalculatePatternForTool(
       );
   }
 }
+
+export function recalculatePatternForTool(
+  project: Project,
+  patternToolMm: number,
+  actualToolMm: number,
+): CalculatedInstruction[] {
+  return recalculatePatternWithGauge(
+    project,
+    estimateAdjustedGauge(project.gauge, patternToolMm, actualToolMm),
+  );
+}
+

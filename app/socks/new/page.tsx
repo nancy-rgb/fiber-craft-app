@@ -353,6 +353,13 @@ export default function NewSockPage() {
           craftType="knitting"
           baseGauge={gauge}
           baseStartingStitches={plan?.castOn ?? null}
+          calculateStartingStitches={(nextGauge) => {
+            try {
+              return data ? calculateSockPlan(data, nextGauge).castOn : null;
+            } catch {
+              return null;
+            }
+          }}
           displayUnitInches={unitInches(unit)}
           initialToolInfo={toolInfo}
           onApply={applyToolConversion}

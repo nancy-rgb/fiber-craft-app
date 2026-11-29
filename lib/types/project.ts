@@ -17,6 +17,8 @@ export interface ToolInfo {
   craftType: CraftType;
   patternToolMm: number;
   actualToolMm: number;
+  /** Exact unconverted gauge, retained so repeated substitutions do not compound rounding. */
+  baseGauge?: Gauge;
   label?: string;
 }
 

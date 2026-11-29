@@ -19,6 +19,7 @@ interface ToolConverterDrawerProps {
   craftType: CraftType;
   baseGauge: Gauge | null;
   baseStartingStitches?: number | null;
+  calculateStartingStitches?: (gauge: Gauge) => number | null;
   startingStitchesLabel?: string;
   displayUnitInches?: number;
   initialToolInfo?: ToolInfo;
@@ -62,6 +63,7 @@ export function ToolConverterDrawer({
   craftType,
   baseGauge,
   baseStartingStitches = null,
+  calculateStartingStitches,
   startingStitchesLabel = "Starting stitches",
   displayUnitInches = 1,
   initialToolInfo,
@@ -82,13 +84,14 @@ export function ToolConverterDrawer({
   const patternTool = options.find((tool) => tool.mm === patternMm) ?? options[0];
   const actualTool = options.find((tool) => tool.mm === actualMm) ?? options[0];
   const referenceGauge =
-    baseGauge && initialToolInfo
+    initialToolInfo?.baseGauge ??
+    (baseGauge && initialToolInfo
       ? estimateOriginalGauge(
           baseGauge,
           initialToolInfo.patternToolMm,
           initialToolInfo.actualToolMm,
         )
-      : baseGauge;
+      : baseGauge);
   const referenceStartingStitches =
     baseStartingStitches !== null && initialToolInfo
       ? Math.max(
@@ -107,10 +110,15 @@ export function ToolConverterDrawer({
     : null;
   const ratio = toolGaugeRatio(patternMm, actualMm);
   const adjustedStartingStitches =
-    referenceStartingStitches === null
+    (adjustedGauge && calculateStartingStitches?.(adjustedGauge)) ??
+    (referenceStartingStitches === null
       ? null
-      : Math.max(1, Math.round(referenceStartingStitches * ratio));
+      : Math.max(1, Math.round(referenceStartingStitches * ratio)));
   const unchanged = patternMm === actualMm;
+  const matchesCurrentConversion =
+    initialToolInfo?.patternToolMm === patternMm &&
+    initialToolInfo.actualToolMm === actualMm;
+  const noOp = initialToolInfo ? matchesCurrentConversion : unchanged;
 
   const apply = () => {
     if (!adjustedGauge || !onApply) return;
@@ -118,6 +126,7 @@ export function ToolConverterDrawer({
       gauge: adjustedGauge,
       toolInfo: {
         craftType,
+        baseGauge: referenceGauge ?? undefined,
         patternToolMm: patternMm,
         actualToolMm: actualMm,
         label: `${patternTool.label} → ${actualTool.label}`,
@@ -192,7 +201,7 @@ export function ToolConverterDrawer({
           <button
             type="button"
             onClick={apply}
-            disabled={!adjustedGauge || unchanged}
+            disabled={!adjustedGauge || noOp}
             className="min-h-11 rounded-lg border border-accent px-3 font-semibold text-accent disabled:opacity-40"
           >
             {applyLabel}

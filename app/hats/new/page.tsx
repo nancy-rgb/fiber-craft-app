@@ -308,6 +308,13 @@ export default function NewHatPage() {
           craftType="knitting"
           baseGauge={gauge}
           baseStartingStitches={plan?.castOn ?? null}
+          calculateStartingStitches={(nextGauge) => {
+            try {
+              return calculateHatPlan(inputs, nextGauge).castOn;
+            } catch {
+              return null;
+            }
+          }}
           displayUnitInches={unitInches(unit)}
           initialToolInfo={toolInfo}
           onApply={applyToolConversion}
