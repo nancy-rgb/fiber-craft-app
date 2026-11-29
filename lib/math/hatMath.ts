@@ -123,6 +123,27 @@ export function longTailDecreaseRounds(
   };
 }
 
+export function longTailCrownSchedule(
+  bodyStitches: number,
+  tailLengthInches: number,
+  rowsPerInch: number,
+): ReturnType<typeof longTailDecreaseRounds> & { totalRounds: number } {
+  const removePerRound = 8;
+  const estimatedDecreases = Math.max(
+    2,
+    Math.floor((bodyStitches - removePerRound) / removePerRound),
+  );
+  const interval = Math.max(
+    4,
+    Math.min(6, Math.round((tailLengthInches * rowsPerInch) / estimatedDecreases)),
+  );
+  const schedule = longTailDecreaseRounds(bodyStitches, interval);
+  return {
+    ...schedule,
+    totalRounds: schedule.decreaseCount * schedule.everyRounds,
+  };
+}
+
 /** Estimated crown rounds so the body length can be computed. */
 export function crownRoundCount(
   inputs: HatInputs,
@@ -237,18 +258,11 @@ function crownInstructions(
       break;
     }
     case "long-tail": {
-      // Pick an interval so the decrease rounds spread across the tail length.
-      const est = Math.max(2, Math.floor((stitches - 8) / 8));
-      const interval = Math.max(
-        4,
-        Math.min(
-          6,
-          Math.round(
-            ((inputs.tailLengthInches ?? 5) * gauge.rowsPerInch) / est,
-          ),
-        ),
+      const d = longTailCrownSchedule(
+        stitches,
+        inputs.tailLengthInches ?? 5,
+        gauge.rowsPerInch,
       );
-      const d = longTailDecreaseRounds(stitches, interval);
       push(
         "Tail crown",
         `The tail tapers slowly: work a decrease round every ${d.everyRounds} rounds for ${d.decreaseCount} decreases, stretching the shaping across ~${inputs.tailLengthInches ?? 5}".`,

@@ -9,6 +9,7 @@ import { Segmented } from "@/components/forms/Segmented";
 import { GarmentPreview } from "@/components/GarmentPreview";
 import { HatPreview } from "@/components/HatPreview";
 import { PatternImageTracker } from "@/components/PatternImageTracker";
+import { EditDimensionsDrawer } from "@/components/project/EditDimensionsDrawer";
 import { ToolConverterDrawer } from "@/components/tools/ToolConverterModal";
 import {
   cellAspect,
@@ -24,7 +25,7 @@ import {
 } from "@/lib/math/toolConversionMath";
 import { activePieceIndex, garmentSection } from "@/lib/projectProgress";
 import { useProjectStore } from "@/lib/store/useProjectStore";
-import type { Project } from "@/lib/types/project";
+import type { Project, ProjectUpdate } from "@/lib/types/project";
 import { formatProjectCategory } from "@/lib/utils";
 
 const Scene3D = dynamic(() => import("@/components/amigurumi/Scene3D"), {
@@ -267,6 +268,11 @@ export function ProjectWorkingView() {
     buzz(30);
   };
 
+  const applyDimensionUpdate = (update: ProjectUpdate) => {
+    updateProject(project.id, update);
+    buzz(30);
+  };
+
   const tap = () => {
     if (atEnd) return;
     buzz();
@@ -349,12 +355,16 @@ export function ProjectWorkingView() {
               +
             </span>
           </summary>
-          <div className="px-3">
+          <div className="flex flex-col gap-3 px-3 pb-1">
             {project.toolInfo?.label && (
-              <p className="pb-2 text-xs text-muted">
+              <p className="text-xs text-muted">
                 Tool conversion: {project.toolInfo.label}
               </p>
             )}
+            <EditDimensionsDrawer
+              project={project}
+              onSave={applyDimensionUpdate}
+            />
             <ToolConverterDrawer
               craftType={project.craftType}
               baseGauge={project.gauge}
