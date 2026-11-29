@@ -91,6 +91,11 @@ function DimensionEditor({
               ))}
             </ul>
           )}
+          {diff.some((line) => line.unit === "sts") && (
+            <p className="mt-2 rounded-md border border-accent/40 bg-accent/10 px-2 py-1.5 text-xs font-medium text-accent">
+              Stitch-count changes affect fabric already worked. The saved instructions assume the new count; restart the affected piece or adjust your live stitches before continuing.
+            </p>
+          )}
           {calculation && inputDiffs.length > 0 && diff.length === 0 && (
             <p className="mt-2 text-muted">
               These changes round to the same calculated stitch and row counts.
