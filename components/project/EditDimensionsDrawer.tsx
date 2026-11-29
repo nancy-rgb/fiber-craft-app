@@ -156,7 +156,7 @@ function GarmentDimensionForm({
   const original = project.garmentData!;
   const { draft, patch } = useDimensionInputs(
     Object.fromEntries(
-      GARMENT_FIELDS.map(({ key }) => [key, formatNumber(original[key])]),
+      GARMENT_FIELDS.map(({ key }) => [key, String(original[key])]),
     ) as Record<keyof GarmentInputs, string>,
   );
 
@@ -210,8 +210,8 @@ function HatDimensionForm({
   const original = project.hatData!;
   const usesTail = original.crownStyle === "long-tail";
   const { draft, patch } = useDimensionInputs({
-    headCircumferenceInches: formatNumber(original.headCircumferenceInches),
-    tailLengthInches: formatNumber(original.tailLengthInches ?? 5),
+    headCircumferenceInches: String(original.headCircumferenceInches),
+    tailLengthInches: String(original.tailLengthInches ?? 5),
   });
   const head = parseNumber(draft.headCircumferenceInches);
   const tail = parseNumber(draft.tailLengthInches);
@@ -287,10 +287,10 @@ function SockDimensionForm({
 }) {
   const original = project.sockData!;
   const { draft, patch } = useDimensionInputs({
-    footCircumferenceInches: formatNumber(original.footCircumferenceInches),
-    footLengthInches: formatNumber(original.footLengthInches),
-    cuffLengthInches: formatNumber(original.cuffLengthInches),
-    negativeEasePercent: formatNumber(original.negativeEasePercent),
+    footCircumferenceInches: String(original.footCircumferenceInches),
+    footLengthInches: String(original.footLengthInches),
+    cuffLengthInches: String(original.cuffLengthInches),
+    negativeEasePercent: String(original.negativeEasePercent),
   });
 
   const values = {
@@ -366,9 +366,9 @@ function AmigurumiDimensionForm({
 }) {
   const [drafts, setDrafts] = useState<AmigurumiDraft[]>(
     project.amigurumiShapes.map((shape) => ({
-      maxDiameterInches: formatNumber(shape.maxDiameterInches),
-      heightInches: formatNumber(shape.heightInches),
-      chainLength: shape.chainLength ? formatNumber(shape.chainLength) : "",
+      maxDiameterInches: String(shape.maxDiameterInches),
+      heightInches: String(shape.heightInches),
+      chainLength: shape.chainLength ? String(shape.chainLength) : "",
     })),
   );
 
