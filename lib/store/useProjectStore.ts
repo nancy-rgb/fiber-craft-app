@@ -12,6 +12,10 @@ interface ProjectState {
   deleteProject: (id: string) => void;
   getProject: (id: string) => Project | undefined;
   setCurrentStepIndex: (id: string, index: number) => void;
+  incrementSecondaryCounter: (projectId: string) => void;
+  decrementSecondaryCounter: (projectId: string) => void;
+  resetSecondaryCounter: (projectId: string) => void;
+  updateSecondaryCounterLabel: (projectId: string, label: string) => void;
 }
 
 const now = () => new Date().toISOString();
@@ -79,6 +83,73 @@ export const useProjectStore = create<ProjectState>()(
               [id]: {
                 ...project,
                 currentStepIndex: clampStep(index, project),
+                updatedAt: now(),
+              },
+            },
+          };
+        }),
+
+      incrementSecondaryCounter: (projectId) =>
+        set((state) => {
+          const project = state.projects[projectId];
+          if (!project) return state;
+          return {
+            projects: {
+              ...state.projects,
+              [projectId]: {
+                ...project,
+                secondaryRowCount: (project.secondaryRowCount ?? 0) + 1,
+                updatedAt: now(),
+              },
+            },
+          };
+        }),
+
+      decrementSecondaryCounter: (projectId) =>
+        set((state) => {
+          const project = state.projects[projectId];
+          if (!project) return state;
+          return {
+            projects: {
+              ...state.projects,
+              [projectId]: {
+                ...project,
+                secondaryRowCount: Math.max(
+                  0,
+                  (project.secondaryRowCount ?? 0) - 1,
+                ),
+                updatedAt: now(),
+              },
+            },
+          };
+        }),
+
+      resetSecondaryCounter: (projectId) =>
+        set((state) => {
+          const project = state.projects[projectId];
+          if (!project) return state;
+          return {
+            projects: {
+              ...state.projects,
+              [projectId]: {
+                ...project,
+                secondaryRowCount: 0,
+                updatedAt: now(),
+              },
+            },
+          };
+        }),
+
+      updateSecondaryCounterLabel: (projectId, label) =>
+        set((state) => {
+          const project = state.projects[projectId];
+          if (!project) return state;
+          return {
+            projects: {
+              ...state.projects,
+              [projectId]: {
+                ...project,
+                secondaryCounterLabel: label,
                 updatedAt: now(),
               },
             },

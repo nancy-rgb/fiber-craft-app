@@ -140,6 +140,8 @@ export interface Project {
   colorworkData: ColorworkGrid | null;
   instructions: CalculatedInstruction[];
   currentStepIndex: number;
+  secondaryRowCount?: number;
+  secondaryCounterLabel?: string;
   createdAt: string;
   updatedAt: string;
 }

@@ -26,8 +26,93 @@ const Scene3D = dynamic(() => import("@/components/amigurumi/Scene3D"), {
   ),
 });
 
-function buzz() {
-  if ("vibrate" in navigator) navigator.vibrate(50);
+function buzz(duration = 50) {
+  if ("vibrate" in navigator) navigator.vibrate(duration);
+}
+
+const DEFAULT_SECONDARY_COUNTER_LABEL = "Row / Repeat";
+
+interface SecondaryCounterProps {
+  count: number;
+  label: string;
+  onIncrement: () => void;
+  onDecrement: () => void;
+  onReset: () => void;
+  onLabelChange: (label: string) => void;
+}
+
+function SecondaryCounter({
+  count,
+  label,
+  onIncrement,
+  onDecrement,
+  onReset,
+  onLabelChange,
+}: SecondaryCounterProps) {
+  const act = (action: () => void) => () => {
+    buzz(30);
+    action();
+  };
+
+  return (
+    <section
+      aria-label="Secondary row or repeat counter"
+      className="rounded-2xl border-2 border-moss bg-card p-3 shadow-sm"
+    >
+      <div className="flex items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <label
+            htmlFor="secondary-counter-label"
+            className="text-xs font-semibold uppercase tracking-wider text-muted"
+          >
+            Counter name
+          </label>
+          <input
+            id="secondary-counter-label"
+            value={label}
+            onChange={(event) => onLabelChange(event.target.value)}
+            placeholder={DEFAULT_SECONDARY_COUNTER_LABEL}
+            className="w-full border-b border-transparent bg-transparent py-1 text-base font-semibold outline-none focus:border-accent"
+          />
+        </div>
+        <div className="min-w-16 text-center" aria-live="polite">
+          <span className="block text-4xl font-bold leading-none tabular-nums">
+            {count}
+          </span>
+          <span className="text-xs uppercase tracking-wider text-muted">
+            count
+          </span>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-[1fr_1.5fr_1fr] gap-2">
+        <button
+          type="button"
+          onClick={act(onDecrement)}
+          disabled={count === 0}
+          aria-label="Decrease secondary counter by one"
+          className="min-h-11 rounded-xl border border-border bg-background text-lg font-bold disabled:opacity-40"
+        >
+          −1
+        </button>
+        <button
+          type="button"
+          onClick={act(onIncrement)}
+          aria-label="Increase secondary counter by one"
+          className="min-h-11 rounded-xl bg-moss text-lg font-bold text-moss-foreground active:bg-accent"
+        >
+          +1
+        </button>
+        <button
+          type="button"
+          onClick={act(onReset)}
+          disabled={count === 0}
+          className="min-h-11 rounded-xl border border-border bg-background text-sm font-semibold disabled:opacity-40"
+        >
+          Reset
+        </button>
+      </div>
+    </section>
+  );
 }
 
 function Preview({ project }: { project: Project }) {
@@ -70,6 +155,18 @@ export function ProjectWorkingView() {
   const hasHydrated = useProjectStore((s) => s.hasHydrated);
   const project = useProjectStore((s) => s.projects[id]);
   const setCurrentStepIndex = useProjectStore((s) => s.setCurrentStepIndex);
+  const incrementSecondaryCounter = useProjectStore(
+    (s) => s.incrementSecondaryCounter,
+  );
+  const decrementSecondaryCounter = useProjectStore(
+    (s) => s.decrementSecondaryCounter,
+  );
+  const resetSecondaryCounter = useProjectStore(
+    (s) => s.resetSecondaryCounter,
+  );
+  const updateSecondaryCounterLabel = useProjectStore(
+    (s) => s.updateSecondaryCounterLabel,
+  );
   const [resetArmed, setResetArmed] = useState(false);
   const [view, setView] = useState<"chart" | "written">("chart");
   const listRef = useRef<HTMLOListElement>(null);
@@ -269,6 +366,19 @@ export function ProjectWorkingView() {
           {atEnd ? `of ${total} · all done!` : `of ${total} · tap when done`}
         </span>
       </button>
+
+      <SecondaryCounter
+        count={project.secondaryRowCount ?? 0}
+        label={
+          project.secondaryCounterLabel ?? DEFAULT_SECONDARY_COUNTER_LABEL
+        }
+        onIncrement={() => incrementSecondaryCounter(project.id)}
+        onDecrement={() => decrementSecondaryCounter(project.id)}
+        onReset={() => resetSecondaryCounter(project.id)}
+        onLabelChange={(label) =>
+          updateSecondaryCounterLabel(project.id, label)
+        }
+      />
 
       <div className="grid grid-cols-3 gap-2">
         <button
