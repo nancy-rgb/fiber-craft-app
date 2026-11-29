@@ -7,6 +7,10 @@ import { NumberField } from "@/components/forms/NumberField";
 import { Section } from "@/components/forms/Section";
 import { Segmented } from "@/components/forms/Segmented";
 import {
+  ToolConverterDrawer,
+  type ToolConversionResult,
+} from "@/components/tools/ToolConverterModal";
+import {
   formatCount,
   parsePositive,
   toGauge,
@@ -19,7 +23,7 @@ import {
   recalculateGaugeMidProject,
 } from "@/lib/math/garmentMath";
 import { useProjectStore } from "@/lib/store/useProjectStore";
-import type { CraftType, GarmentInputs } from "@/lib/types/project";
+import type { CraftType, GarmentInputs, ToolInfo } from "@/lib/types/project";
 
 type Dimensions = Record<keyof GarmentInputs, string>;
 
@@ -122,6 +126,7 @@ export default function NewGarmentPage() {
   const [unit, setUnit] = useState<GaugeUnit>("per4");
   const [stitches, setStitches] = useState("20");
   const [rows, setRows] = useState("28");
+  const [toolInfo, setToolInfo] = useState<ToolInfo>();
   const [hoodieMode, setHoodieMode] = useState(false);
   const [dims, setDims] = useState<Dimensions>(STANDARD);
   const [savedDims, setSavedDims] = useState<Dimensions>(STANDARD);
@@ -173,6 +178,23 @@ export default function NewGarmentPage() {
     );
     setMeasuredStitches("");
     setMeasuredInches("");
+    setToolInfo(undefined);
+  };
+
+  const editStitches = (value: string) => {
+    setStitches(value);
+    setToolInfo(undefined);
+  };
+  const editRows = (value: string) => {
+    setRows(value);
+    setToolInfo(undefined);
+  };
+
+  const applyToolConversion = (result: ToolConversionResult) => {
+    const width = unitInches(unit);
+    setStitches(formatCount(result.gauge.stitchesPerInch * width));
+    setRows(formatCount(result.gauge.rowsPerInch * width));
+    setToolInfo(result.toolInfo);
   };
 
   const submit = (e: React.FormEvent) => {
@@ -189,6 +211,7 @@ export default function NewGarmentPage() {
       hatData: null,
       sockData: null,
       instructions: calculateGarmentPattern(inputs, gauge),
+      toolInfo,
     });
     router.push(`/project/${id}`);
   };
@@ -218,7 +241,10 @@ export default function NewGarmentPage() {
       <Segmented
         label="Craft"
         value={craftType}
-        onChange={setCraftType}
+        onChange={(nextCraftType) => {
+          setCraftType(nextCraftType);
+          setToolInfo(undefined);
+        }}
         options={[
           { value: "knitting", label: "Knitting" },
           { value: "crochet", label: "Crochet" },
@@ -234,8 +260,29 @@ export default function NewGarmentPage() {
           stitches={stitches}
           rows={rows}
           onUnitChange={changeUnit}
-          onStitchesChange={setStitches}
-          onRowsChange={setRows}
+          onStitchesChange={editStitches}
+          onRowsChange={editRows}
+        />
+        <ToolConverterDrawer
+          key={`${craftType}-${toolInfo?.label ?? "manual-gauge"}`}
+          craftType={craftType}
+          baseGauge={gauge}
+          baseStartingStitches={plan?.panelStitches ?? null}
+          calculateStartingStitches={(nextGauge) => {
+            try {
+              return inputs
+                ? calculateGarmentPlan(inputs, {
+                    stitchesPerInch: Number((nextGauge.stitchesPerInch * unitInches(unit)).toFixed(2)) / unitInches(unit),
+                    rowsPerInch: Number((nextGauge.rowsPerInch * unitInches(unit)).toFixed(2)) / unitInches(unit),
+                  }).panelStitches
+                : null;
+            } catch {
+              return null;
+            }
+          }}
+          displayUnitInches={unitInches(unit)}
+          initialToolInfo={toolInfo}
+          onApply={applyToolConversion}
         />
       </Section>
 

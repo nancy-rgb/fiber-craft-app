@@ -9,6 +9,7 @@ import { Segmented } from "@/components/forms/Segmented";
 import { GarmentPreview } from "@/components/GarmentPreview";
 import { HatPreview } from "@/components/HatPreview";
 import { PatternImageTracker } from "@/components/PatternImageTracker";
+import { ToolConverterDrawer } from "@/components/tools/ToolConverterModal";
 import {
   cellAspect,
   colorAbbreviations,
@@ -16,6 +17,11 @@ import {
   rowRuns,
 } from "@/lib/math/colorworkMath";
 import { calculateGarmentPlan } from "@/lib/math/garmentMath";
+import {
+  estimateOriginalGauge,
+  recalculatePatternForTool,
+  recalculatePatternWithGauge,
+} from "@/lib/math/toolConversionMath";
 import { activePieceIndex, garmentSection } from "@/lib/projectProgress";
 import { useProjectStore } from "@/lib/store/useProjectStore";
 import type { Project } from "@/lib/types/project";
@@ -157,6 +163,7 @@ export function ProjectWorkingView() {
   const hasHydrated = useProjectStore((s) => s.hasHydrated);
   const project = useProjectStore((s) => s.projects[id]);
   const setCurrentStepIndex = useProjectStore((s) => s.setCurrentStepIndex);
+  const updateProject = useProjectStore((s) => s.updateProject);
   const incrementSecondaryCounter = useProjectStore(
     (s) => s.incrementSecondaryCounter,
   );
@@ -226,6 +233,39 @@ export function ProjectWorkingView() {
     : null;
   const colorHex = new Map(colorwork?.palette.map((c) => [c.id, c.hex]));
   const go = (index: number) => setCurrentStepIndex(project.id, index);
+  const canConvertTool =
+    (project.category === "garment" && project.garmentData !== null) ||
+    (project.category === "hat" && project.hatData !== null) ||
+    (project.category === "sock" && project.sockData !== null) ||
+    (project.category === "amigurumi" && project.amigurumiShapes.length > 0);
+  const projectReferenceGauge = project.toolInfo?.baseGauge ?? (project.toolInfo
+    ? estimateOriginalGauge(
+        project.gauge,
+        project.toolInfo.patternToolMm,
+        project.toolInfo.actualToolMm,
+      )
+    : project.gauge);
+
+  const applyToolConversion = ({
+    gauge,
+    toolInfo,
+  }: {
+    gauge: typeof project.gauge;
+    toolInfo: NonNullable<typeof project.toolInfo>;
+  }) => {
+    const referenceProject = { ...project, gauge: projectReferenceGauge };
+    updateProject(project.id, {
+      gauge,
+      toolInfo,
+      instructions: recalculatePatternForTool(
+        referenceProject,
+        toolInfo.patternToolMm,
+        toolInfo.actualToolMm,
+      ),
+      currentStepIndex: 0,
+    });
+    buzz(30);
+  };
 
   const tap = () => {
     if (atEnd) return;
@@ -300,6 +340,44 @@ export function ProjectWorkingView() {
           {project.craftType} · {formatProjectCategory(project.category)}
         </p>
       </div>
+
+      {canConvertTool && (
+        <details className="rounded-xl border border-border bg-card open:pb-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-semibold">
+            Project settings
+            <span aria-hidden className="text-lg text-muted">
+              +
+            </span>
+          </summary>
+          <div className="px-3">
+            {project.toolInfo?.label && (
+              <p className="pb-2 text-xs text-muted">
+                Tool conversion: {project.toolInfo.label}
+              </p>
+            )}
+            <ToolConverterDrawer
+              craftType={project.craftType}
+              baseGauge={project.gauge}
+              baseStartingStitches={
+                project.instructions[0]?.stitchCount ?? null
+              }
+              calculateStartingStitches={(nextGauge) => {
+                try {
+                  return (
+                    recalculatePatternWithGauge(project, nextGauge)[0]
+                      ?.stitchCount ?? null
+                  );
+                } catch {
+                  return null;
+                }
+              }}
+              initialToolInfo={project.toolInfo}
+              applyLabel="Recalculate project"
+              onApply={applyToolConversion}
+            />
+          </div>
+        </details>
+      )}
 
       {isUploadedImage && project.uploadedImageDataUrl && (
         <section aria-label="Uploaded pattern image" className="flex flex-col gap-2">
