@@ -59,7 +59,7 @@ function sortAnnotations(annotations: ImageAnnotation[]) {
 export default function ImportPatternPage() {
   const router = useRouter();
   const hasHydrated = useProjectStore((state) => state.hasHydrated);
-  const addProject = useProjectStore((state) => state.addProject);
+  const addProjectAsync = useProjectStore((state) => state.addProjectAsync);
 
   const [title, setTitle] = useState("");
   const [craftType, setCraftType] = useState<CraftType>("knitting");
@@ -69,6 +69,8 @@ export default function ImportPatternPage() {
   const [lineYPercent, setLineYPercent] = useState(20);
   const [checkpointLabel, setCheckpointLabel] = useState("");
   const [annotations, setAnnotations] = useState<ImageAnnotation[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
@@ -106,35 +108,45 @@ export default function ImportPatternPage() {
       current.filter((annotation) => annotation.id !== id),
     );
 
-  const canSave = hasHydrated && imageDataUrl !== null && !isReadingImage;
+  const canSave =
+    hasHydrated && imageDataUrl !== null && !isReadingImage && !isSaving;
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canSave || !imageDataUrl) return;
+    setIsSaving(true);
+    setSaveError(null);
     const sorted = sortAnnotations(annotations);
-    const id = addProject({
-      title: title.trim() || "Imported pattern",
-      craftType,
-      category: "uploaded-image",
-      // Imported images do not use generated gauge math, but gauge is required
-      // by the shared project shape.
-      gauge: { stitchesPerInch: 1, rowsPerInch: 1 },
-      garmentData: null,
-      hatData: null,
-      sockData: null,
-      amigurumiShapes: [],
-      colorworkData: null,
-      instructions: sorted.map((annotation, index) => ({
-        stepNumber: index + 1,
-        label: annotation.label,
-        instructionText: "Checkpoint in the uploaded pattern image",
-        stitchCount: 0,
-      })),
-      uploadedImageDataUrl: imageDataUrl,
-      imageAnnotations: sorted,
-      imageLineYPercent: clampPercent(lineYPercent),
-    });
-    router.push(`/project/${id}`);
+    try {
+      const id = await addProjectAsync({
+        title: title.trim() || "Imported pattern",
+        craftType,
+        category: "uploaded-image",
+        // Imported images do not use generated gauge math, but gauge is required
+        // by the shared project shape.
+        gauge: { stitchesPerInch: 1, rowsPerInch: 1 },
+        garmentData: null,
+        hatData: null,
+        sockData: null,
+        amigurumiShapes: [],
+        colorworkData: null,
+        instructions: sorted.map((annotation, index) => ({
+          stepNumber: index + 1,
+          label: annotation.label,
+          instructionText: "Checkpoint in the uploaded pattern image",
+          stitchCount: 0,
+        })),
+        uploadedImageDataUrl: imageDataUrl,
+        imageAnnotations: sorted,
+        imageLineYPercent: clampPercent(lineYPercent),
+      });
+      router.push(`/project/${id}`);
+    } catch {
+      setSaveError(
+        "Couldn't save this image. Browser storage may be full; try a smaller image or delete old projects.",
+      );
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -293,12 +305,18 @@ export default function ImportPatternPage() {
         </>
       )}
 
+      {saveError && (
+        <p role="alert" className="text-sm font-medium text-accent">
+          {saveError}
+        </p>
+      )}
+
       <button
         type="submit"
         disabled={!canSave}
         className="min-h-12 rounded-xl bg-accent font-semibold text-accent-foreground disabled:opacity-40"
       >
-        Save pattern project
+        {isSaving ? "Saving…" : "Save pattern project"}
       </button>
     </form>
   );

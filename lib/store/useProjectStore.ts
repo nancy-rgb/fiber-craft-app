@@ -8,6 +8,7 @@ interface ProjectState {
   hasHydrated: boolean;
 
   addProject: (input: NewProject) => string;
+  addProjectAsync: (input: NewProject) => Promise<string>;
   updateProject: (id: string, update: ProjectUpdate) => void;
   deleteProject: (id: string) => void;
   getProject: (id: string) => Project | undefined;
@@ -20,6 +21,17 @@ interface ProjectState {
 }
 
 const now = () => new Date().toISOString();
+
+const createProject = (input: NewProject): Project => {
+  const timestamp = now();
+  return {
+    ...input,
+    id: crypto.randomUUID(),
+    currentStepIndex: 0,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+};
 
 const clampStep = (index: number, project: Project) => {
   const rounded = Math.max(0, Math.round(index));
@@ -39,18 +51,30 @@ export const useProjectStore = create<ProjectState>()(
       hasHydrated: false,
 
       addProject: (input) => {
-        const timestamp = now();
-        const project: Project = {
-          ...input,
-          id: crypto.randomUUID(),
-          currentStepIndex: 0,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-        };
+        const project = createProject(input);
         set((state) => ({
           projects: { ...state.projects, [project.id]: project },
         }));
         return project.id;
+      },
+
+      addProjectAsync: async (input) => {
+        const project = createProject(input);
+        try {
+          // zustand/persist returns the storage promise from set at runtime,
+          // although its public typing does not expose it.
+          await (set((state) => ({
+            projects: { ...state.projects, [project.id]: project },
+          })) as unknown as Promise<void>);
+          return project.id;
+        } catch (error) {
+          await (set((state) => {
+            const projects = { ...state.projects };
+            delete projects[project.id];
+            return { projects };
+          }) as unknown as Promise<void>).catch(() => undefined);
+          throw error;
+        }
       },
 
       updateProject: (id, update) =>
