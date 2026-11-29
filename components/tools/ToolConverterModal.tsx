@@ -74,33 +74,53 @@ export function ToolConverterDrawer({
   const options = toolSizesForCraft(craftType);
   const fallbackMm =
     options.find((tool) => tool.mm === 5)?.mm ?? options[0]?.mm ?? 5;
+  const expectedInitialGauge = initialToolInfo?.baseGauge
+    ? estimateAdjustedGauge(
+        initialToolInfo.baseGauge,
+        initialToolInfo.patternToolMm,
+        initialToolInfo.actualToolMm,
+      )
+    : null;
+  const roundingTolerance = 0.005 / displayUnitInches + 1e-9;
+  const gaugeClose = (a: number, b: number) =>
+    Math.abs(a - b) <= roundingTolerance;
+  const storedConversionIsCurrent =
+    !initialToolInfo?.baseGauge ||
+    (baseGauge !== null &&
+      expectedInitialGauge !== null &&
+      gaugeClose(
+        baseGauge.stitchesPerInch,
+        expectedInitialGauge.stitchesPerInch,
+      ) &&
+      gaugeClose(baseGauge.rowsPerInch, expectedInitialGauge.rowsPerInch));
+  const currentToolInfo = storedConversionIsCurrent ? initialToolInfo : undefined;
   const [patternMm, setPatternMm] = useState(
-    initialToolInfo?.patternToolMm ?? fallbackMm,
+    currentToolInfo?.patternToolMm ?? fallbackMm,
   );
   const [actualMm, setActualMm] = useState(
-    initialToolInfo?.actualToolMm ?? fallbackMm,
+    currentToolInfo?.actualToolMm ?? fallbackMm,
   );
 
   const patternTool = options.find((tool) => tool.mm === patternMm) ?? options[0];
   const actualTool = options.find((tool) => tool.mm === actualMm) ?? options[0];
   const referenceGauge =
-    initialToolInfo?.baseGauge ??
-    (baseGauge && initialToolInfo
+    currentToolInfo?.baseGauge ??
+    (baseGauge && currentToolInfo
       ? estimateOriginalGauge(
           baseGauge,
-          initialToolInfo.patternToolMm,
-          initialToolInfo.actualToolMm,
+          currentToolInfo.patternToolMm,
+          currentToolInfo.actualToolMm,
         )
       : baseGauge);
   const referenceStartingStitches =
-    baseStartingStitches !== null && initialToolInfo
+    baseStartingStitches !== null && currentToolInfo
       ? Math.max(
           1,
           Math.round(
             baseStartingStitches /
               toolGaugeRatio(
-                initialToolInfo.patternToolMm,
-                initialToolInfo.actualToolMm,
+                currentToolInfo.patternToolMm,
+                currentToolInfo.actualToolMm,
               ),
           ),
         )
@@ -111,9 +131,9 @@ export function ToolConverterDrawer({
   const ratio = toolGaugeRatio(patternMm, actualMm);
   const unchanged = patternMm === actualMm;
   const matchesCurrentConversion =
-    initialToolInfo?.patternToolMm === patternMm &&
-    initialToolInfo.actualToolMm === actualMm;
-  const noOp = initialToolInfo ? matchesCurrentConversion : unchanged;
+    currentToolInfo?.patternToolMm === patternMm &&
+    currentToolInfo.actualToolMm === actualMm;
+  const noOp = currentToolInfo ? matchesCurrentConversion : unchanged;
   const previewGauge = noOp ? baseGauge : adjustedGauge;
   const adjustedStartingStitches =
     (previewGauge && calculateStartingStitches?.(previewGauge)) ??
