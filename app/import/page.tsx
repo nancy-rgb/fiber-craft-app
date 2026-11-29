@@ -245,6 +245,11 @@ export default function ImportPatternPage() {
                 id="checkpoint-label"
                 value={checkpointLabel}
                 onChange={(event) => setCheckpointLabel(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  addCheckpoint(checkpointLabel);
+                }}
                 placeholder="Custom checkpoint"
                 className="min-h-11 min-w-0 flex-1 rounded-lg border border-control bg-card px-3 text-base outline-none focus:border-accent"
               />
