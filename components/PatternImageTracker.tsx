@@ -42,7 +42,10 @@ export function PatternImageTracker({
   const pinchRef = useRef<{ startDistance: number; startZoom: number } | null>(
     null,
   );
-  const lineDragRef = useRef<number | null>(null);
+  const lineDragRef = useRef<{
+    pointerId: number;
+    startYPercent: number;
+  } | null>(null);
   const lineYRef = useRef(lineYPercent);
   const zoomRef = useRef(1);
   const [zoom, setZoom] = useState(1);
@@ -121,6 +124,18 @@ export function PatternImageTracker({
     };
   };
 
+  const beginPinch = () => {
+    panRef.current = null;
+    pinchRef.current = {
+      startDistance: pointerDistance(),
+      startZoom: zoomRef.current,
+    };
+    if (lineDragRef.current) {
+      updateLine(lineDragRef.current.startYPercent);
+      lineDragRef.current = null;
+    }
+  };
+
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     try {
@@ -134,13 +149,7 @@ export function PatternImageTracker({
     });
 
     if (pointersRef.current.size === 1) restartPan();
-    if (pointersRef.current.size === 2) {
-      panRef.current = null;
-      pinchRef.current = {
-        startDistance: pointerDistance(),
-        startZoom: zoomRef.current,
-      };
-    }
+    if (pointersRef.current.size === 2) beginPinch();
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -178,6 +187,10 @@ export function PatternImageTracker({
   };
 
   const handlePointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (lineDragRef.current?.pointerId === event.pointerId) {
+      lineDragRef.current = null;
+      onLineYPercentCommit?.(lineYRef.current);
+    }
     pointersRef.current.delete(event.pointerId);
     if (pointersRef.current.size < 2) pinchRef.current = null;
     if (pointersRef.current.size === 1) restartPan();
@@ -186,25 +199,41 @@ export function PatternImageTracker({
 
   const linePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     event.stopPropagation();
-    lineDragRef.current = event.pointerId;
+    pointersRef.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    });
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
       // Pointer capture is best-effort; direct moves still update the bar.
     }
+    if (pointersRef.current.size >= 2) {
+      beginPinch();
+      return;
+    }
+    lineDragRef.current = {
+      pointerId: event.pointerId,
+      startYPercent: lineYRef.current,
+    };
     updateLineFromClientY(event.clientY);
   };
 
   const linePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (lineDragRef.current !== event.pointerId) return;
+    if (pinchRef.current) return;
+    if (lineDragRef.current?.pointerId !== event.pointerId) return;
     event.stopPropagation();
     updateLineFromClientY(event.clientY);
   };
 
   const linePointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (lineDragRef.current !== event.pointerId) return;
+    if (pinchRef.current) return;
+    if (lineDragRef.current?.pointerId !== event.pointerId) return;
     event.stopPropagation();
     lineDragRef.current = null;
+    pointersRef.current.delete(event.pointerId);
+    if (pointersRef.current.size === 1) restartPan();
+    if (pointersRef.current.size === 0) panRef.current = null;
     onLineYPercentCommit?.(lineYRef.current);
   };
 
