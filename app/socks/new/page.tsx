@@ -355,7 +355,12 @@ export default function NewSockPage() {
           baseStartingStitches={plan?.castOn ?? null}
           calculateStartingStitches={(nextGauge) => {
             try {
-              return data ? calculateSockPlan(data, nextGauge).castOn : null;
+              const width = unitInches(unit);
+              const appliedGauge = {
+                stitchesPerInch: Number((nextGauge.stitchesPerInch * width).toFixed(2)) / width,
+                rowsPerInch: Number((nextGauge.rowsPerInch * width).toFixed(2)) / width,
+              };
+              return data ? calculateSockPlan(data, appliedGauge).castOn : null;
             } catch {
               return null;
             }

@@ -681,7 +681,9 @@ export default function NewAmigurumiPage() {
   const firstPieceMaxStitches = (() => {
     if (!gauge || shapes.length === 0) return null;
     try {
-      return maxStitchesForDiameter(shapes[0].maxDiameterInches, gauge);
+      return Math.max(
+        ...calculateAmigurumiShape(shapes[0], gauge).map((step) => step.stitchCount),
+      );
     } catch {
       return null;
     }
@@ -749,7 +751,11 @@ export default function NewAmigurumiPage() {
           calculateStartingStitches={(nextGauge) => {
             try {
               return shapes.length > 0
-                ? maxStitchesForDiameter(shapes[0].maxDiameterInches, nextGauge)
+                ? Math.max(
+                    ...calculateAmigurumiShape(shapes[0], nextGauge).map(
+                      (step) => step.stitchCount,
+                    ),
+                  )
                 : null;
             } catch {
               return null;

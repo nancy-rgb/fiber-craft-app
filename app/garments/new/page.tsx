@@ -261,7 +261,10 @@ export default function NewGarmentPage() {
           calculateStartingStitches={(nextGauge) => {
             try {
               return inputs
-                ? calculateGarmentPlan(inputs, nextGauge).panelStitches
+                ? calculateGarmentPlan(inputs, {
+                    stitchesPerInch: Number((nextGauge.stitchesPerInch * unitInches(unit)).toFixed(2)) / unitInches(unit),
+                    rowsPerInch: Number((nextGauge.rowsPerInch * unitInches(unit)).toFixed(2)) / unitInches(unit),
+                  }).panelStitches
                 : null;
             } catch {
               return null;

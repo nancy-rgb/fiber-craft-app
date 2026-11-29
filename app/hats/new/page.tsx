@@ -310,7 +310,12 @@ export default function NewHatPage() {
           baseStartingStitches={plan?.castOn ?? null}
           calculateStartingStitches={(nextGauge) => {
             try {
-              return calculateHatPlan(inputs, nextGauge).castOn;
+              const width = unitInches(unit);
+              const appliedGauge = {
+                stitchesPerInch: Number((nextGauge.stitchesPerInch * width).toFixed(2)) / width,
+                rowsPerInch: Number((nextGauge.rowsPerInch * width).toFixed(2)) / width,
+              };
+              return calculateHatPlan(inputs, appliedGauge).castOn;
             } catch {
               return null;
             }
