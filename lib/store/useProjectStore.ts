@@ -16,15 +16,21 @@ interface ProjectState {
   decrementSecondaryCounter: (projectId: string) => void;
   resetSecondaryCounter: (projectId: string) => void;
   updateSecondaryCounterLabel: (projectId: string, label: string) => void;
+  setImageLineYPercent: (projectId: string, yPercent: number) => void;
 }
 
 const now = () => new Date().toISOString();
 
-const clampStep = (index: number, project: Project) =>
-  Math.min(
-    Math.max(0, Math.round(index)),
-    Math.max(0, project.instructions.length - 1),
-  );
+const clampStep = (index: number, project: Project) => {
+  const rounded = Math.max(0, Math.round(index));
+  // Uploaded patterns have no generated step total; their primary counter is
+  // an open-ended row counter instead of an instruction index.
+  if (project.category === "uploaded-image") return rounded;
+  return Math.min(rounded, Math.max(0, project.instructions.length - 1));
+};
+
+const clampPercent = (value: number) =>
+  Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
 
 export const useProjectStore = create<ProjectState>()(
   persist(
@@ -150,6 +156,22 @@ export const useProjectStore = create<ProjectState>()(
               [projectId]: {
                 ...project,
                 secondaryCounterLabel: label,
+                updatedAt: now(),
+              },
+            },
+          };
+        }),
+
+      setImageLineYPercent: (projectId, yPercent) =>
+        set((state) => {
+          const project = state.projects[projectId];
+          if (!project) return state;
+          return {
+            projects: {
+              ...state.projects,
+              [projectId]: {
+                ...project,
+                imageLineYPercent: clampPercent(yPercent),
                 updatedAt: now(),
               },
             },

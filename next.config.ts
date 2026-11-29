@@ -14,6 +14,7 @@ const withSerwist = withSerwistInit({
     "/garments/new",
     "/amigurumi/new",
     "/colorwork/new",
+    "/import",
     "/hats/new",
     "/socks/new",
     `/project/${OFFLINE_SHELL_ID}`,

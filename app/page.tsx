@@ -1,9 +1,10 @@
 "use client";
 
-import { Camera } from "lucide-react";
+import { Camera, ImagePlus } from "lucide-react";
 import Link from "next/link";
 import { useProjectStore } from "@/lib/store/useProjectStore";
 import type { NewProject } from "@/lib/types/project";
+import { formatProjectCategory } from "@/lib/utils";
 
 const sampleProject: NewProject = {
   title: "Sample amigurumi ball",
@@ -90,6 +91,21 @@ export default function Dashboard() {
       </section>
 
       <Link
+        href="/import"
+        className="flex items-center gap-4 rounded-2xl bg-rose/40 p-4 active:bg-rose/60"
+      >
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <ImagePlus className="size-6" aria-hidden />
+        </span>
+        <span className="min-w-0">
+          <span className="block font-semibold">Import Pattern</span>
+          <span className="block text-sm">
+            Track a photo or screenshot with a movable highlighter
+          </span>
+        </span>
+      </Link>
+
+      <Link
         href="/colorwork/new"
         className="flex items-center gap-4 rounded-2xl bg-apricot/60 p-4 active:bg-apricot"
       >
@@ -149,17 +165,26 @@ export default function Dashboard() {
             </Link>
             <Link
               href="/colorwork/new"
-              className="col-span-2 rounded-lg border-2 border-moss px-3 py-3 font-semibold text-moss"
+              className="rounded-lg border-2 border-moss px-3 py-3 font-semibold text-moss"
             >
               New Colorwork
+            </Link>
+            <Link
+              href="/import"
+              className="rounded-lg border-2 border-accent px-3 py-3 font-semibold text-accent"
+            >
+              Import Pattern
             </Link>
           </div>
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
           {list.map((project) => {
+            const isUploadedImage = project.category === "uploaded-image";
             const total = project.instructions.length;
-            const step = project.instructions[project.currentStepIndex];
+            const step = isUploadedImage
+              ? undefined
+              : project.instructions[project.currentStepIndex];
             return (
               <li
                 key={project.id}
@@ -174,7 +199,8 @@ export default function Dashboard() {
                       {project.title}
                     </Link>
                     <p className="text-xs capitalize text-muted">
-                      {project.craftType} · {project.category}
+                      {project.craftType} ·{" "}
+                      {formatProjectCategory(project.category)}
                     </p>
                   </div>
                   <button
@@ -186,28 +212,43 @@ export default function Dashboard() {
                     Delete
                   </button>
                 </div>
-                {step && (
+                {(step || isUploadedImage) && (
                   <>
                     <div className="flex flex-col gap-1.5">
                       <p className="text-sm">
-                        <span className="font-semibold">
-                          Step {project.currentStepIndex + 1}/{total}
-                        </span>{" "}
-                        <span className="text-muted">
-                          {step.label}: {step.instructionText}
-                        </span>
+                        {isUploadedImage ? (
+                          <>
+                            <span className="font-semibold">
+                              Row {project.currentStepIndex + 1}
+                            </span>{" "}
+                            <span className="text-muted">
+                              Uploaded pattern image
+                            </span>
+                          </>
+                        ) : step ? (
+                          <>
+                            <span className="font-semibold">
+                              Step {project.currentStepIndex + 1}/{total}
+                            </span>{" "}
+                            <span className="text-muted">
+                              {step.label}: {step.instructionText}
+                            </span>
+                          </>
+                        ) : null}
                       </p>
-                      <div
-                        className="h-1.5 overflow-hidden rounded-full bg-oat"
-                        aria-hidden
-                      >
+                      {!isUploadedImage && (
                         <div
-                          className="h-full rounded-full bg-moss"
-                          style={{
-                            width: `${((project.currentStepIndex + 1) / total) * 100}%`,
-                          }}
-                        />
-                      </div>
+                          className="h-1.5 overflow-hidden rounded-full bg-oat"
+                          aria-hidden
+                        >
+                          <div
+                            className="h-full rounded-full bg-moss"
+                            style={{
+                              width: `${((project.currentStepIndex + 1) / total) * 100}%`,
+                            }}
+                          />
+                        </div>
+                      )}
                     </div>
                     <div className="flex gap-2">
                       <Link
@@ -226,11 +267,14 @@ export default function Dashboard() {
                             project.currentStepIndex + 1,
                           )
                         }
-                        disabled={project.currentStepIndex >= total - 1}
-                        aria-label={`Next step of ${project.title}`}
+                        disabled={
+                          !isUploadedImage &&
+                          project.currentStepIndex >= total - 1
+                        }
+                        aria-label={`${isUploadedImage ? "Next row" : "Next step"} of ${project.title}`}
                         className="min-h-11 shrink-0 rounded-lg border-2 border-moss px-4 text-sm font-semibold text-moss disabled:opacity-40"
                       >
-                        +1 step
+                        {isUploadedImage ? "+1 row" : "+1 step"}
                       </button>
                     </div>
                   </>
