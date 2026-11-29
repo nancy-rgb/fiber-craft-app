@@ -8,6 +8,7 @@ interface ProjectState {
   hasHydrated: boolean;
 
   addProject: (input: NewProject) => string;
+  addProjectAsync: (input: NewProject) => Promise<string>;
   updateProject: (id: string, update: ProjectUpdate) => void;
   deleteProject: (id: string) => void;
   getProject: (id: string) => Project | undefined;
@@ -16,15 +17,32 @@ interface ProjectState {
   decrementSecondaryCounter: (projectId: string) => void;
   resetSecondaryCounter: (projectId: string) => void;
   updateSecondaryCounterLabel: (projectId: string, label: string) => void;
+  setImageLineYPercent: (projectId: string, yPercent: number) => void;
 }
 
 const now = () => new Date().toISOString();
 
-const clampStep = (index: number, project: Project) =>
-  Math.min(
-    Math.max(0, Math.round(index)),
-    Math.max(0, project.instructions.length - 1),
-  );
+const createProject = (input: NewProject): Project => {
+  const timestamp = now();
+  return {
+    ...input,
+    id: crypto.randomUUID(),
+    currentStepIndex: 0,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+};
+
+const clampStep = (index: number, project: Project) => {
+  const rounded = Math.max(0, Math.round(index));
+  // Uploaded patterns have no generated step total; their primary counter is
+  // an open-ended row counter instead of an instruction index.
+  if (project.category === "uploaded-image") return rounded;
+  return Math.min(rounded, Math.max(0, project.instructions.length - 1));
+};
+
+const clampPercent = (value: number) =>
+  Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
 
 export const useProjectStore = create<ProjectState>()(
   persist(
@@ -33,18 +51,30 @@ export const useProjectStore = create<ProjectState>()(
       hasHydrated: false,
 
       addProject: (input) => {
-        const timestamp = now();
-        const project: Project = {
-          ...input,
-          id: crypto.randomUUID(),
-          currentStepIndex: 0,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-        };
+        const project = createProject(input);
         set((state) => ({
           projects: { ...state.projects, [project.id]: project },
         }));
         return project.id;
+      },
+
+      addProjectAsync: async (input) => {
+        const project = createProject(input);
+        try {
+          // zustand/persist returns the storage promise from set at runtime,
+          // although its public typing does not expose it.
+          await (set((state) => ({
+            projects: { ...state.projects, [project.id]: project },
+          })) as unknown as Promise<void>);
+          return project.id;
+        } catch (error) {
+          await (set((state) => {
+            const projects = { ...state.projects };
+            delete projects[project.id];
+            return { projects };
+          }) as unknown as Promise<void>).catch(() => undefined);
+          throw error;
+        }
       },
 
       updateProject: (id, update) =>
@@ -150,6 +180,22 @@ export const useProjectStore = create<ProjectState>()(
               [projectId]: {
                 ...project,
                 secondaryCounterLabel: label,
+                updatedAt: now(),
+              },
+            },
+          };
+        }),
+
+      setImageLineYPercent: (projectId, yPercent) =>
+        set((state) => {
+          const project = state.projects[projectId];
+          if (!project) return state;
+          return {
+            projects: {
+              ...state.projects,
+              [projectId]: {
+                ...project,
+                imageLineYPercent: clampPercent(yPercent),
                 updatedAt: now(),
               },
             },

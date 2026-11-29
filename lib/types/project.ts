@@ -1,7 +1,12 @@
 export type CraftType = "knitting" | "crochet";
 
 export type ProjectCategory =
-  "garment" | "amigurumi" | "colorwork" | "hat" | "sock";
+  | "garment"
+  | "amigurumi"
+  | "colorwork"
+  | "hat"
+  | "sock"
+  | "uploaded-image";
 
 export interface Gauge {
   stitchesPerInch: number;
@@ -118,6 +123,13 @@ export interface ColorworkGrid {
   workedInRound: boolean;
 }
 
+export interface ImageAnnotation {
+  id: string;
+  /** Vertical position in the uploaded image, from 0 at the top to 100 at the bottom. */
+  yPercent: number;
+  label: string;
+}
+
 export interface CalculatedInstruction {
   stepNumber: number;
   label: string;
@@ -142,6 +154,10 @@ export interface Project {
   currentStepIndex: number;
   secondaryRowCount?: number;
   secondaryCounterLabel?: string;
+  uploadedImageDataUrl?: string;
+  imageAnnotations?: ImageAnnotation[];
+  /** Current horizontal tracker position in an uploaded pattern image. */
+  imageLineYPercent?: number;
   createdAt: string;
   updatedAt: string;
 }

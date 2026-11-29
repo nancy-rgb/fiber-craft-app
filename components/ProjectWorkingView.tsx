@@ -8,6 +8,7 @@ import { ColorworkChart } from "@/components/ColorworkChart";
 import { Segmented } from "@/components/forms/Segmented";
 import { GarmentPreview } from "@/components/GarmentPreview";
 import { HatPreview } from "@/components/HatPreview";
+import { PatternImageTracker } from "@/components/PatternImageTracker";
 import {
   cellAspect,
   colorAbbreviations,
@@ -18,6 +19,7 @@ import { calculateGarmentPlan } from "@/lib/math/garmentMath";
 import { activePieceIndex, garmentSection } from "@/lib/projectProgress";
 import { useProjectStore } from "@/lib/store/useProjectStore";
 import type { Project } from "@/lib/types/project";
+import { formatProjectCategory } from "@/lib/utils";
 
 const Scene3D = dynamic(() => import("@/components/amigurumi/Scene3D"), {
   ssr: false,
@@ -167,10 +169,22 @@ export function ProjectWorkingView() {
   const updateSecondaryCounterLabel = useProjectStore(
     (s) => s.updateSecondaryCounterLabel,
   );
+  const setImageLineYPercent = useProjectStore(
+    (s) => s.setImageLineYPercent,
+  );
   const [resetArmed, setResetArmed] = useState(false);
   const [view, setView] = useState<"chart" | "written">("chart");
   const listRef = useRef<HTMLOListElement>(null);
   const current = project?.currentStepIndex ?? 0;
+  const projectId = project?.id;
+  const projectCategory = project?.category;
+  const persistedImageLineYPercent = project?.imageLineYPercent;
+  const [imageLineYPercent, setImageLineY] = useState(20);
+
+  useEffect(() => {
+    if (projectCategory !== "uploaded-image") return;
+    setImageLineY(persistedImageLineYPercent ?? 20);
+  }, [projectId, projectCategory, persistedImageLineYPercent]);
 
   useEffect(() => {
     const list = listRef.current;
@@ -200,10 +214,11 @@ export function ProjectWorkingView() {
     );
   }
 
+  const isUploadedImage = project.category === "uploaded-image";
   const total = project.instructions.length;
-  const step = project.instructions[current];
+  const step = isUploadedImage ? undefined : project.instructions[current];
   const atStart = current === 0;
-  const atEnd = current >= total - 1;
+  const atEnd = isUploadedImage ? false : current >= total - 1;
   const colorwork =
     project.category === "colorwork" ? project.colorworkData : null;
   const abbreviations = colorwork
@@ -282,9 +297,28 @@ export function ProjectWorkingView() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{project.title}</h1>
         <p className="text-xs capitalize text-muted">
-          {project.craftType} · {project.category}
+          {project.craftType} · {formatProjectCategory(project.category)}
         </p>
       </div>
+
+      {isUploadedImage && project.uploadedImageDataUrl && (
+        <section aria-label="Uploaded pattern image" className="flex flex-col gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+            Drag the highlighter as you work · pinch or zoom to read
+          </p>
+          <PatternImageTracker
+            imageSrc={project.uploadedImageDataUrl}
+            alt={`Uploaded pattern for ${project.title}`}
+            annotations={project.imageAnnotations ?? []}
+            lineYPercent={imageLineYPercent}
+            onLineYPercentChange={setImageLineY}
+            onLineYPercentCommit={(yPercent) =>
+              setImageLineYPercent(project.id, yPercent)
+            }
+            viewportClassName="max-h-[48vh]"
+          />
+        </section>
+      )}
 
       {step && (
         <section
@@ -352,18 +386,24 @@ export function ProjectWorkingView() {
         aria-label={
           atEnd
             ? "Pattern complete"
-            : `Done with step ${current + 1}, go to step ${current + 2}`
+            : isUploadedImage
+              ? `Done with row ${current + 1}, go to row ${current + 2}`
+              : `Done with step ${current + 1}, go to step ${current + 2}`
         }
         className="flex min-h-[36vh] w-full touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-3xl border-2 border-foreground/15 bg-oat text-foreground shadow-sm transition-transform active:scale-[0.97] disabled:opacity-70"
       >
         <span className="text-xs uppercase tracking-[0.2em] text-muted">
-          Step
+          {isUploadedImage ? "Row" : "Step"}
         </span>
         <span className="text-8xl font-bold tabular-nums leading-none">
           {current + 1}
         </span>
         <span className="text-sm text-muted">
-          {atEnd ? `of ${total} · all done!` : `of ${total} · tap when done`}
+          {isUploadedImage
+            ? "tap when row is done"
+            : atEnd
+              ? `of ${total} · all done!`
+              : `of ${total} · tap when done`}
         </span>
       </button>
 
@@ -385,7 +425,7 @@ export function ProjectWorkingView() {
           type="button"
           onClick={() => go(current - 1)}
           disabled={atStart}
-          aria-label="Previous step"
+          aria-label={isUploadedImage ? "Previous row" : "Previous step"}
           className="min-h-12 rounded-xl border border-border bg-card font-semibold disabled:opacity-40"
         >
           ‹ Back
@@ -406,7 +446,7 @@ export function ProjectWorkingView() {
           type="button"
           onClick={() => go(current + 1)}
           disabled={atEnd}
-          aria-label="Next step"
+          aria-label={isUploadedImage ? "Next row" : "Next step"}
           className="min-h-12 rounded-xl border border-border bg-card font-semibold disabled:opacity-40"
         >
           Skip ›
@@ -440,6 +480,22 @@ export function ProjectWorkingView() {
             stepList
           )}
         </>
+      ) : isUploadedImage ? (
+        project.instructions.length > 0 && (
+          <section className="rounded-xl border border-border bg-card p-3">
+            <h2 className="text-sm font-semibold">Checkpoints</h2>
+            <ul className="mt-2 flex flex-col gap-1.5 text-sm text-muted">
+              {(project.imageAnnotations ?? []).map((annotation) => (
+                <li key={annotation.id} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">{annotation.label}</span>
+                  <span className="shrink-0 text-xs">
+                    {Math.round(annotation.yPercent)}% down
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
       ) : (
         <>
           <section className="rounded-xl border border-border bg-card p-3">
