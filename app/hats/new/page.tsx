@@ -7,6 +7,10 @@ import { Section } from "@/components/forms/Section";
 import { Segmented } from "@/components/forms/Segmented";
 import { HatPreview } from "@/components/HatPreview";
 import {
+  ToolConverterDrawer,
+  type ToolConversionResult,
+} from "@/components/tools/ToolConverterModal";
+import {
   formatCount,
   parsePositive,
   toGauge,
@@ -25,6 +29,7 @@ import type {
   HatCrownStyle,
   HatInputs,
   HatRibbing,
+  ToolInfo,
 } from "@/lib/types/project";
 
 const BRIMS: { value: HatBrimStyle; label: string; hint: string }[] = [
@@ -109,6 +114,7 @@ export default function NewHatPage() {
   const [unit, setUnit] = useState<GaugeUnit>("per4");
   const [stitches, setStitches] = useState("20");
   const [rows, setRows] = useState("26");
+  const [toolInfo, setToolInfo] = useState<ToolInfo>();
   const [inputs, setInputs] = useState<HatInputs>({
     headCircumferenceInches: 21,
     brimStyle: "single",
@@ -134,6 +140,13 @@ export default function NewHatPage() {
     setUnit(next);
   };
 
+  const applyToolConversion = (result: ToolConversionResult) => {
+    const width = unitInches(unit);
+    setStitches(formatCount(result.gauge.stitchesPerInch * width));
+    setRows(formatCount(result.gauge.rowsPerInch * width));
+    setToolInfo(result.toolInfo);
+  };
+
   const plan = gauge ? calculateHatPlan(inputs, gauge) : null;
   const canSubmit = hasHydrated && gauge !== null;
 
@@ -155,6 +168,7 @@ export default function NewHatPage() {
       amigurumiShapes: [],
       colorworkData: null,
       instructions: calculateHatPattern(data, gauge),
+      toolInfo,
     });
     router.push(`/project/${id}`);
   };
@@ -289,6 +303,14 @@ export default function NewHatPage() {
           onUnitChange={changeUnit}
           onStitchesChange={setStitches}
           onRowsChange={setRows}
+        />
+        <ToolConverterDrawer
+          craftType="knitting"
+          baseGauge={gauge}
+          baseStartingStitches={plan?.castOn ?? null}
+          displayUnitInches={unitInches(unit)}
+          initialToolInfo={toolInfo}
+          onApply={applyToolConversion}
         />
       </Section>
 

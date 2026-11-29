@@ -7,6 +7,10 @@ import { GaugeFields } from "@/components/forms/GaugeFields";
 import { Section } from "@/components/forms/Section";
 import { Segmented } from "@/components/forms/Segmented";
 import {
+  ToolConverterDrawer,
+  type ToolConversionResult,
+} from "@/components/tools/ToolConverterModal";
+import {
   formatCount,
   parsePositive,
   toGauge,
@@ -30,6 +34,7 @@ import type {
   FacialFeature,
   Gauge,
   StripeSegment,
+  ToolInfo,
 } from "@/lib/types/project";
 
 const Scene3D = dynamic(() => import("@/components/amigurumi/Scene3D"), {
@@ -572,6 +577,7 @@ export default function NewAmigurumiPage() {
   const [unit, setUnit] = useState<GaugeUnit>("per4");
   const [stitches, setStitches] = useState("20");
   const [rows, setRows] = useState("20");
+  const [toolInfo, setToolInfo] = useState<ToolInfo>();
   const [shapes, setShapes] = useState<AmigurumiShape[]>(() => [
     newShape("sphere", "Head", 3, 3),
     newShape("cylinder", "Body", 2.5, 3),
@@ -665,6 +671,22 @@ export default function NewAmigurumiPage() {
     setUnit(next);
   };
 
+  const applyToolConversion = (result: ToolConversionResult) => {
+    const width = unitInches(unit);
+    setStitches(formatCount(result.gauge.stitchesPerInch * width));
+    setRows(formatCount(result.gauge.rowsPerInch * width));
+    setToolInfo(result.toolInfo);
+  };
+
+  const firstPieceMaxStitches = (() => {
+    if (!gauge || shapes.length === 0) return null;
+    try {
+      return maxStitchesForDiameter(shapes[0].maxDiameterInches, gauge);
+    } catch {
+      return null;
+    }
+  })();
+
   const canSubmit = hasHydrated && gauge !== null && shapes.length > 0;
 
   const submit = (e: React.FormEvent) => {
@@ -682,6 +704,7 @@ export default function NewAmigurumiPage() {
       amigurumiShapes: named,
       colorworkData: null,
       instructions: buildInstructions(named, gauge),
+      toolInfo,
     });
     router.push(`/project/${id}`);
   };
@@ -718,6 +741,15 @@ export default function NewAmigurumiPage() {
           onUnitChange={changeUnit}
           onStitchesChange={setStitches}
           onRowsChange={setRows}
+        />
+        <ToolConverterDrawer
+          craftType="crochet"
+          baseGauge={gauge}
+          baseStartingStitches={firstPieceMaxStitches}
+          startingStitchesLabel="First piece max stitches"
+          displayUnitInches={unitInches(unit)}
+          initialToolInfo={toolInfo}
+          onApply={applyToolConversion}
         />
       </Section>
 

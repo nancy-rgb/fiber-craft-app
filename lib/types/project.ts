@@ -13,6 +13,13 @@ export interface Gauge {
   rowsPerInch: number;
 }
 
+export interface ToolInfo {
+  craftType: CraftType;
+  patternToolMm: number;
+  actualToolMm: number;
+  label?: string;
+}
+
 export interface GarmentInputs {
   chestWidthInches: number;
   bodyLengthInches: number;
@@ -154,6 +161,7 @@ export interface Project {
   currentStepIndex: number;
   secondaryRowCount?: number;
   secondaryCounterLabel?: string;
+  toolInfo?: ToolInfo;
   uploadedImageDataUrl?: string;
   imageAnnotations?: ImageAnnotation[];
   /** Current horizontal tracker position in an uploaded pattern image. */

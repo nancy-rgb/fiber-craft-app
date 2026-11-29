@@ -6,6 +6,10 @@ import { GaugeFields } from "@/components/forms/GaugeFields";
 import { NumberField } from "@/components/forms/NumberField";
 import { Section } from "@/components/forms/Section";
 import { Segmented } from "@/components/forms/Segmented";
+import {
+  ToolConverterDrawer,
+  type ToolConversionResult,
+} from "@/components/tools/ToolConverterModal";
 import { Switch } from "@/components/ui/switch";
 import {
   formatCount,
@@ -25,7 +29,7 @@ import {
   type ShoeSizeSystem,
 } from "@/lib/math/sockMath";
 import { useProjectStore } from "@/lib/store/useProjectStore";
-import type { SockInputs } from "@/lib/types/project";
+import type { SockInputs, ToolInfo } from "@/lib/types/project";
 
 function Slider({
   id,
@@ -110,6 +114,7 @@ export default function NewSockPage() {
   const [unit, setUnit] = useState<GaugeUnit>("per4");
   const [stitches, setStitches] = useState("32");
   const [rows, setRows] = useState("44");
+  const [toolInfo, setToolInfo] = useState<ToolInfo>();
   const [footLength, setFootLength] = useState("9.25");
   const [shoeSystem, setShoeSystem] = useState<ShoeSizeSystem>("women");
   const [shoeSize, setShoeSize] = useState("");
@@ -145,6 +150,13 @@ export default function NewSockPage() {
     }
   };
 
+  const applyToolConversion = (result: ToolConversionResult) => {
+    const width = unitInches(unit);
+    setStitches(formatCount(result.gauge.stitchesPerInch * width));
+    setRows(formatCount(result.gauge.rowsPerInch * width));
+    setToolInfo(result.toolInfo);
+  };
+
   const data: SockInputs | null =
     footLengthInches === null ? null : { ...inputs, footLengthInches };
   let plan = null;
@@ -169,6 +181,7 @@ export default function NewSockPage() {
       amigurumiShapes: [],
       colorworkData: null,
       instructions: calculateSockPattern(data, gauge),
+      toolInfo,
     });
     router.push(`/project/${id}`);
   };
@@ -335,6 +348,14 @@ export default function NewSockPage() {
           onUnitChange={changeUnit}
           onStitchesChange={setStitches}
           onRowsChange={setRows}
+        />
+        <ToolConverterDrawer
+          craftType="knitting"
+          baseGauge={gauge}
+          baseStartingStitches={plan?.castOn ?? null}
+          displayUnitInches={unitInches(unit)}
+          initialToolInfo={toolInfo}
+          onApply={applyToolConversion}
         />
       </Section>
 
