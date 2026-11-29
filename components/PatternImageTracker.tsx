@@ -237,6 +237,20 @@ export function PatternImageTracker({
     onLineYPercentCommit?.(lineYRef.current);
   };
 
+  const revealLine = (yPercent: number) => {
+    const container = scrollRef.current;
+    const content = contentRef.current;
+    if (!container || !content) return;
+    const lineY = (yPercent / 100) * content.offsetHeight;
+    const margin = 40;
+    const visibleTop = container.scrollTop + margin;
+    const visibleBottom = container.scrollTop + container.clientHeight - margin;
+    if (lineY < visibleTop) container.scrollTop = lineY - margin;
+    else if (lineY > visibleBottom) {
+      container.scrollTop = lineY - container.clientHeight + margin;
+    }
+  };
+
   const lineKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const delta =
       event.key === "ArrowDown"
@@ -252,6 +266,7 @@ export function PatternImageTracker({
     event.preventDefault();
     const next = clamp(lineYRef.current + delta, 0, 100);
     updateLine(next);
+    revealLine(next);
     onLineYPercentCommit?.(next);
   };
 
