@@ -78,6 +78,8 @@ export function buildDimensionDiff(
         ...changedLine("Body rows", before.bodyRows, after.bodyRows, "rows"),
         ...changedLine("Sleeve rows", before.sleeveRows, after.sleeveRows, "rows"),
         ...changedLine("Panel stitches", before.panelStitches, after.panelStitches, "sts"),
+        ...changedLine("Neck stitches", before.neckStitches, after.neckStitches, "sts"),
+        ...changedLine("Shoulder stitches", before.shoulderStitches, after.shoulderStitches, "sts"),
         ...changedLine("Sleeve top stitches", before.sleeveTopStitches, after.sleeveTopStitches, "sts"),
       ];
     }
