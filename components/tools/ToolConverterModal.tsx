@@ -74,26 +74,7 @@ export function ToolConverterDrawer({
   const options = toolSizesForCraft(craftType);
   const fallbackMm =
     options.find((tool) => tool.mm === 5)?.mm ?? options[0]?.mm ?? 5;
-  const expectedInitialGauge = initialToolInfo?.baseGauge
-    ? estimateAdjustedGauge(
-        initialToolInfo.baseGauge,
-        initialToolInfo.patternToolMm,
-        initialToolInfo.actualToolMm,
-      )
-    : null;
-  const roundingTolerance = 0.005 / displayUnitInches + 1e-9;
-  const gaugeClose = (a: number, b: number) =>
-    Math.abs(a - b) <= roundingTolerance;
-  const storedConversionIsCurrent =
-    !initialToolInfo?.baseGauge ||
-    (baseGauge !== null &&
-      expectedInitialGauge !== null &&
-      gaugeClose(
-        baseGauge.stitchesPerInch,
-        expectedInitialGauge.stitchesPerInch,
-      ) &&
-      gaugeClose(baseGauge.rowsPerInch, expectedInitialGauge.rowsPerInch));
-  const currentToolInfo = storedConversionIsCurrent ? initialToolInfo : undefined;
+  const currentToolInfo = initialToolInfo;
   const [patternMm, setPatternMm] = useState(
     currentToolInfo?.patternToolMm ?? fallbackMm,
   );

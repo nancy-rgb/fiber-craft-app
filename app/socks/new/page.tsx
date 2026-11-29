@@ -150,6 +150,15 @@ export default function NewSockPage() {
     }
   };
 
+  const editStitches = (value: string) => {
+    setStitches(value);
+    setToolInfo(undefined);
+  };
+  const editRows = (value: string) => {
+    setRows(value);
+    setToolInfo(undefined);
+  };
+
   const applyToolConversion = (result: ToolConversionResult) => {
     const width = unitInches(unit);
     setStitches(formatCount(result.gauge.stitchesPerInch * width));
@@ -346,10 +355,11 @@ export default function NewSockPage() {
           rows={rows}
           rowLabel="Rounds"
           onUnitChange={changeUnit}
-          onStitchesChange={setStitches}
-          onRowsChange={setRows}
+          onStitchesChange={editStitches}
+          onRowsChange={editRows}
         />
         <ToolConverterDrawer
+          key={toolInfo?.label ?? "manual-gauge"}
           craftType="knitting"
           baseGauge={gauge}
           baseStartingStitches={plan?.castOn ?? null}

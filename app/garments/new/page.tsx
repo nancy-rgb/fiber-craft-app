@@ -178,6 +178,16 @@ export default function NewGarmentPage() {
     );
     setMeasuredStitches("");
     setMeasuredInches("");
+    setToolInfo(undefined);
+  };
+
+  const editStitches = (value: string) => {
+    setStitches(value);
+    setToolInfo(undefined);
+  };
+  const editRows = (value: string) => {
+    setRows(value);
+    setToolInfo(undefined);
   };
 
   const applyToolConversion = (result: ToolConversionResult) => {
@@ -250,11 +260,11 @@ export default function NewGarmentPage() {
           stitches={stitches}
           rows={rows}
           onUnitChange={changeUnit}
-          onStitchesChange={setStitches}
-          onRowsChange={setRows}
+          onStitchesChange={editStitches}
+          onRowsChange={editRows}
         />
         <ToolConverterDrawer
-          key={craftType}
+          key={`${craftType}-${toolInfo?.label ?? "manual-gauge"}`}
           craftType={craftType}
           baseGauge={gauge}
           baseStartingStitches={plan?.panelStitches ?? null}
