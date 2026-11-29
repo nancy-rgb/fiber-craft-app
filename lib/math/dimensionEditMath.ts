@@ -1,6 +1,6 @@
 import { calculateAmigurumiShape } from "@/lib/math/amigurumiMath";
 import { calculateGarmentPlan } from "@/lib/math/garmentMath";
-import { calculateHatPlan } from "@/lib/math/hatMath";
+import { calculateHatPlan, longTailCrownSchedule } from "@/lib/math/hatMath";
 import { calculateProjectInstructions } from "@/lib/math/projectInstructions";
 import { calculateSockPlan } from "@/lib/math/sockMath";
 import type {
@@ -87,11 +87,27 @@ export function buildDimensionDiff(
       if (!project.hatData || !nextProject.hatData) return [];
       const before = calculateHatPlan(project.hatData, project.gauge);
       const after = calculateHatPlan(nextProject.hatData, project.gauge);
+      const crownRounds = (
+        inputs: NonNullable<Project["hatData"]>,
+        plan: ReturnType<typeof calculateHatPlan>,
+      ) =>
+        inputs.crownStyle === "long-tail"
+          ? longTailCrownSchedule(
+              plan.bodyStitches,
+              inputs.tailLengthInches ?? 5,
+              project.gauge.rowsPerInch,
+            ).totalRounds
+          : plan.crownRounds;
       return [
         ...changedLine("Cast-on stitches", before.castOn, after.castOn, "sts"),
         ...changedLine("Brim rounds", before.brimRounds, after.brimRounds, "rounds"),
         ...changedLine("Body rounds", before.bodyRounds, after.bodyRounds, "rounds"),
-        ...changedLine("Crown rounds", before.crownRounds, after.crownRounds, "rounds"),
+        ...changedLine(
+          "Crown rounds",
+          crownRounds(project.hatData, before),
+          crownRounds(nextProject.hatData, after),
+          "rounds",
+        ),
       ];
     }
     case "sock": {

@@ -165,4 +165,21 @@ describe("buildDimensionDiff", () => {
       }),
     );
   });
+
+  it("does not report long-tail crown rounds when the clamped schedule is unchanged", () => {
+    const hatData = {
+      headCircumferenceInches: 21,
+      brimStyle: "single" as const,
+      ribbingType: "2x2" as const,
+      bodyStyle: "standard" as const,
+      crownStyle: "long-tail" as const,
+      tailLengthInches: 5,
+    };
+    const diff = buildDimensionDiff(
+      project({ category: "hat", garmentData: null, hatData }),
+      { hatData: { ...hatData, tailLengthInches: 6 } },
+    );
+
+    expect(diff.some((line) => line.label === "Crown rounds")).toBe(false);
+  });
 });
